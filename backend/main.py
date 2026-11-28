@@ -4,7 +4,7 @@ from sqlalchemy import text
 from database import get_db
 import models 
 from database import Base, engine
-from routers import projects
+from routers import projects, classes, datasets
 from fastapi.middleware.cors import CORSMiddleware
 from config import FRONTEND_ORIGIN
 Base.metadata.create_all(bind=engine)
@@ -19,6 +19,8 @@ app.add_middleware(
 )
 
 app.include_router(projects.router)
+app.include_router(classes.router)
+app.include_router(datasets.router)
 
 @app.get("/health")
 def health(db: Session = Depends(get_db)):
