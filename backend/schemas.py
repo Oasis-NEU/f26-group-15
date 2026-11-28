@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from pydantic import BaseModel, ConfigDict, Field, AfterValidator
-from typing import Annotated
+from typing import Annotated, Literal
 
 
 
@@ -55,4 +55,19 @@ class DatasetOut(BaseModel):
     name: str
     created_at: UtcDatetime
 
-    
+ImageStatus = Literal["unlabeled", "in_progress", "reviewed"]
+
+class ImageOut(BaseModel):
+    id: str
+    dataset_id: str
+    file_name: str
+    width: int
+    height: int
+    url: str
+    status: ImageStatus
+    annotation_count: int
+    created_at: UtcDatetime
+
+
+class ImageStatusUpdate(BaseModel):
+    status: ImageStatus

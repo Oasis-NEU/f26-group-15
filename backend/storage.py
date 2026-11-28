@@ -1,7 +1,6 @@
 from supabase import create_client
 
 from config import SUPABASE_SECRET_KEY, SUPABASE_URL
-
 BUCKET = "images"
 URL_LIFETIME_SECONDS = 60 * 60
 
@@ -17,4 +16,3 @@ def get_file_url(path: str) -> str | None:
 
 def delete_file(path: str) -> None:
     client.storage.from_(BUCKET).remove([path])
-
