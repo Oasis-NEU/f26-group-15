@@ -3,7 +3,6 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from PIL import Image as PilImage
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from database import get_db
 from models import Image, new_id
 from routers.datasets import get_dataset_or_404
@@ -15,10 +14,18 @@ router = APIRouter(tags=["images"])
 
 ALLOWED_TYPES = {"image/png": "png", "image/jpeg": "jpg"} 
 
+
+
 def read_image_size(data: bytes) -> tuple[int, int]:
         with PilImage.open(BytesIO(data)) as picture:
             return picture.width, picture.height
 
+def count_accepted(image: Image) -> int:
+    count = 0
+    for annotation in image.annotations:
+        if annotation.status == "accepted":
+            count += 1
+    return count
 
 def to_image_out(image: Image) -> ImageOut:
     return ImageOut(
@@ -29,7 +36,7 @@ def to_image_out(image: Image) -> ImageOut:
         height=image.height,
         url=get_file_url(image.storage_path), # type: ignore
         status=image.status, # type: ignore
-        annotation_count=0,   # Step 6 counts accepted annotations # type: ignore
+        annotation_count=count_accepted(image),   # Step 6 counts accepted annotations # type: ignore
         created_at=image.created_at,
     )
 

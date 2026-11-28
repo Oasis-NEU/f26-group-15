@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, Integer, String, Text, ForeignKey
+from sqlalchemy import JSON, DateTime, Float, Integer, String, Text, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from database import Base
@@ -26,6 +26,7 @@ class Project(Base):
 
 class LabelClass(Base):
     __tablename__ = "label_classes"
+
     id: Mapped[str]= mapped_column(String(36), primary_key=True, default=new_id)
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"))
     name: Mapped[str] = mapped_column(String(100))
@@ -34,6 +35,7 @@ class LabelClass(Base):
 
 class Dataset(Base):
     __tablename__ = "datasets"
+    
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     project_id: Mapped[str] = mapped_column(ForeignKey("projects.id"))
     name: Mapped[str] = mapped_column(String(200))
@@ -52,6 +54,17 @@ class Image(Base):
     storage_path: Mapped[str] = mapped_column(String(500))     # where the bytes live in the bucket
     status: Mapped[str] = mapped_column(String(20), default="unlabeled")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    annotations: Mapped[list["Annotation"]] = relationship(cascade="all, delete-orphan")
 
+class Annotation(Base):
+    __tablename__ = "annotations"
 
-
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)    # no default: the browser sends it
+    image_id: Mapped[str] = mapped_column(ForeignKey("images.id"))
+    class_id: Mapped[str] = mapped_column(ForeignKey("label_classes.id"))
+    geometry: Mapped[dict] = mapped_column(JSON)
+    source: Mapped[str] = mapped_column(String(10))                    # "human" or "ai"
+    confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    status: Mapped[str] = mapped_column(String(10))                    # "pending" or "accepted"
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

@@ -71,3 +71,51 @@ class ImageOut(BaseModel):
 
 class ImageStatusUpdate(BaseModel):
     status: ImageStatus
+
+
+class BBoxGeometry(BaseModel):
+    type: Literal["bbox"]
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+
+
+class PolygonGeometry(BaseModel):
+    type: Literal["polygon"]
+    points: list[tuple[float, float]] = Field(min_length=3)
+
+
+class MaskRle(BaseModel):   # run length encoding
+    size: tuple[int, int]      # [height, width]
+    counts: list[int]
+
+
+class MaskGeometry(BaseModel):
+    type: Literal["mask"]
+    rle: MaskRle
+
+Geometry = Annotated[BBoxGeometry | PolygonGeometry | MaskGeometry, Field(discriminator="type")]
+
+# ---- Annotation: the frontend sends and receives the same shape ----
+
+class AnnotationIn(BaseModel):
+    id: str = Field(min_length=1, max_length=36)
+    image_id: str
+    class_id: str
+    geometry: Geometry
+    source: Literal["human", "ai"]
+    confidence: float | None = Field(default=None, ge=0, le=1) #greater than equal to or less than equal to
+    status: Literal["pending", "accepted"]
+    created_at: UtcDatetime
+    updated_at: UtcDatetime
+
+
+class AnnotationOut(AnnotationIn):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class AnnotationsSave(BaseModel):
+    annotations: list[AnnotationIn]

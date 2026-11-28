@@ -13,5 +13,3 @@ SUPABASE_SECRET_KEY = os.getenv("SUPABASE_SECRET_KEY", "")
 (7) YOLO predict, (8) Export, (9) Auth.
 
 """
-
-

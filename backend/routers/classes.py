@@ -3,7 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import LabelClass
+from models import LabelClass, Annotation
 from routers.projects import get_project_or404
 from schemas import LabelClassCreate, LabelClassOut, LabelClassUpdate
 
@@ -48,5 +48,8 @@ def update_class(class_id: str, body: LabelClassUpdate, db: Session = Depends(ge
 @router.delete("/classes/{class_id}", status_code=204)
 def delete_class(class_id: str, db: Session = Depends(get_db)):
     label_class = get_class_or_404(db, class_id)
+    in_use = db.scalars(select(Annotation).where(Annotation.class_id == class_id).limit(1)).first()
+    if in_use:
+        raise HTTPException(status_code=409, detail=" This class is used by an existing annotations")
     db.delete(label_class)
     db.commit()
