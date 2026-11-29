@@ -1,0 +1,46 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from database import get_db
+from detector import detect
+
+from models import new_id, utc_now
+from routers.classes import get_class_or_404
+from routers.datasets import get_dataset_or_404
+from routers.images import get_image_or_404
+
+from schemas import PredictionRequest, AnnotationOut
+from storage import read_file
+
+router = APIRouter(tags=["predict"])
+
+@router.post("/images/{image_id}/predict", response_model=list[AnnotationOut])
+def predict(image_id: str, body: PredictionRequest, db: Session = Depends(get_db)):
+    image = get_image_or_404(db, image_id)
+    label_class = get_class_or_404(db, body.class_id)
+
+    dataset = get_dataset_or_404(db, image.dataset_id)
+
+    if label_class.project_id != dataset.project_id:
+        raise HTTPException(status_code=400, detail="That label class is not in this image's project.")
+
+    image_bytes = read_file(image.storage_path)
+    detections = detect(image_bytes, body.prompt)
+       
+    
+    now = utc_now()
+    suggestions = []
+    for detection in detections:
+        suggestion = AnnotationOut.model_validate({
+            "id": new_id(),
+            "image_id": image_id,
+            "class_id": body.class_id,
+            "geometry": detection["geometry"],
+            "source": "ai",
+            "confidence": detection["confidence"],
+            "status": "pending",
+            "created_at": now,
+            "updated_at": now,
+        })
+        suggestions.append(suggestion)
+    return suggestions
+
