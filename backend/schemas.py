@@ -119,3 +119,9 @@ class AnnotationOut(AnnotationIn):
 
 class AnnotationsSave(BaseModel):
     annotations: list[AnnotationIn]
+
+
+class PredictionRequest(BaseModel):
+    class_id: str
+    prompt: str | None = None
+    exemplars: list[BBoxGeometry] = []

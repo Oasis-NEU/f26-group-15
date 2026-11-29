@@ -16,3 +16,7 @@ def get_file_url(path: str) -> str | None:
 
 def delete_file(path: str) -> None:
     client.storage.from_(BUCKET).remove([path])
+
+def read_file(path: str)-> bytes:
+    return client.storage.from_(BUCKET).download(path)
+
