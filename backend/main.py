@@ -4,7 +4,7 @@ from sqlalchemy import text
 from database import get_db
 import models 
 from database import Base, engine
-from routers import projects, classes, datasets, images, annotations, predict
+from routers import projects, classes, datasets, images, annotations, predict, export
 from fastapi.middleware.cors import CORSMiddleware
 from config import FRONTEND_ORIGIN
 Base.metadata.create_all(bind=engine)
@@ -24,6 +24,7 @@ app.include_router(datasets.router)
 app.include_router(images.router)
 app.include_router(annotations.router)
 app.include_router(predict.router)
+app.include_router(export.router)
 
 
 @app.get("/health")
