@@ -5,3 +5,4 @@ python-dotenv==1.2.4
 pillow==13.0.0
 supabase==2.34.1
 ultralytics==8.4.220
+PyJWT==2.15.1

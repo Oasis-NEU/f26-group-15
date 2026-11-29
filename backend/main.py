@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from config import FRONTEND_ORIGIN
 Base.metadata.create_all(bind=engine)
 
+from auth import get_current_user
 app = FastAPI()
 
 app.add_middleware(
@@ -17,14 +18,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+protected = [Depends(get_current_user)]
 
-app.include_router(projects.router)
-app.include_router(classes.router)
-app.include_router(datasets.router)
-app.include_router(images.router)
-app.include_router(annotations.router)
-app.include_router(predict.router)
-app.include_router(export.router)
+app.include_router(projects.router, dependencies=protected)
+app.include_router(classes.router, dependencies=protected)
+app.include_router(datasets.router, dependencies=protected)
+app.include_router(images.router, dependencies=protected)
+app.include_router(annotations.router, dependencies=protected)
+app.include_router(predict.router, dependencies=protected)
+app.include_router(export.router, dependencies=protected)
 
 
 @app.get("/health")
