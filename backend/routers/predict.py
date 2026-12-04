@@ -25,7 +25,9 @@ def predict(image_id: str, body: PredictionRequest, db: Session = Depends(get_db
         raise HTTPException(status_code=400, detail="That label class is not in this image's project.")
 
     image_bytes = read_file(image.storage_path)
-    detections = detect(image_bytes, body.prompt)
+    # What to look for: the typed prompt, or else the class name ("nucleus")
+    text = body.prompt.strip() if body.prompt and body.prompt.strip() else label_class.name
+    detections = detect(image_bytes, text)
        
     
     now = utc_now()
