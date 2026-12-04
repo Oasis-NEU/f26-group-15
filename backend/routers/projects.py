@@ -40,5 +40,11 @@ def get_project(project_id: str, db:Session = Depends(get_db), user_id: str = De
 @router.delete("/{project_id}", status_code=204)
 def delete_project(project_id: str, db: Session = Depends(get_db), user_id: str = Depends(get_user_id)):
     project = get_project_or404(db, project_id, user_id)
+
+    for dataset in project.datasets:
+        db.delete(dataset)
+
+    db.flush()
+    
     db.delete(project)
     db.commit()
