@@ -1,6 +1,7 @@
 from io import BytesIO
 from threading import Lock
 
+import numpy as np
 from PIL import Image as PilImage
 from ultralytics import YOLOE
 
@@ -16,12 +17,18 @@ model = YOLOE(MODEL_NAME)
 model_lock = Lock()
 
 
-def detect(image_bytes: bytes, text: str) -> list[dict]:
+def detect(image_bytes: bytes, text: str, exemplars: list[tuple[float, float, float, float]]) -> list[dict]:
+    # exemplars: boxes the user drew as (x1, y1, x2, y2) in image pixels
     picture = PilImage.open(BytesIO(image_bytes)).convert("RGB")
 
     with model_lock:
-        model.set_classes([text])    # look for this one thing
-        result = model.predict(picture, conf=MIN_CONFIDENCE, verbose=False)[0]  # type: ignore[index]  # returns a list unless stream=True
+        if exemplars:
+            # "Find more like these": the example boxes are the prompt, all one class (0)
+            prompts = {"bboxes": np.array(exemplars), "cls": np.zeros(len(exemplars), dtype=int)}
+            result = model.predict(picture, visual_prompts=prompts, conf=MIN_CONFIDENCE, verbose=False)[0]  # type: ignore[index]
+        else:
+            model.set_classes([text])    # look for this one thing
+            result = model.predict(picture, conf=MIN_CONFIDENCE, verbose=False)[0]  # type: ignore[index]  # returns a list unless stream=True
 
     detections = []
     for box in result.boxes: #  type: ignore
