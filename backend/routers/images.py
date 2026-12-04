@@ -16,7 +16,6 @@ router = APIRouter(tags=["images"])
 ALLOWED_TYPES = {"image/png": "png", "image/jpeg": "jpg"} 
 
 
-
 def read_image_size(data: bytes) -> tuple[int, int]:
         with PilImage.open(BytesIO(data)) as picture:
             return picture.width, picture.height
