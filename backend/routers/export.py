@@ -6,6 +6,7 @@ from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from auth import get_user_id
 from database import get_db
 from exporters import to_coco, to_yolo_text
 from models import Annotation, Image, LabelClass
@@ -17,8 +18,8 @@ router = APIRouter(tags=["export"])
 
 
 @router.get("/datasets/{dataset_id}/export")
-def export_dataset(dataset_id: str, format: Literal["coco", "yolo", "json"], db: Session = Depends(get_db)):
-    dataset = get_dataset_or_404(db, dataset_id)
+def export_dataset(dataset_id: str, format: Literal["coco", "yolo", "json"], db: Session = Depends(get_db), user_id: str = Depends(get_user_id)):
+    dataset = get_dataset_or_404(db, dataset_id, user_id)
 
     class_query = select(LabelClass).where(LabelClass.project_id == dataset.project_id).order_by(LabelClass.created_at)
     classes = db.scalars(class_query).all()
