@@ -27,3 +27,8 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
         raise HTTPException(status_code=401, detail="Your session has expired. Please sign in again")
     return claims
 
+
+def get_user_id(claims: dict = Depends(get_current_user)) -> str:
+    # FastAPI runs get_current_user once per request, so the token is not checked twice
+    return claims["sub"]
+

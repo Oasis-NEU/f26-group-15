@@ -6,3 +6,4 @@ pillow==13.0.0
 supabase==2.34.1
 ultralytics==8.4.220
 PyJWT==2.15.1
+clip @ git+https://github.com/ultralytics/CLIP.git   # text encoder tokenizer used by YOLOE

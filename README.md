@@ -8,7 +8,7 @@ A prototype tool for labeling images. Upload images, draw boxes and polygons, as
 | Backend | Python, FastAPI, SQLAlchemy (`backend/`) |
 | Database | Supabase Postgres (SQLite or plain Postgres also work; change `DATABASE_URL`) |
 | Image files | Supabase Storage, private bucket, signed URLs |
-| Model | Ultralytics YOLO (`yolo11n.pt`) |
+| Model | Ultralytics YOLOE (`yoloe-11s-seg.pt`), open-vocabulary: it detects any text prompt or example box |
 | Auth | Supabase Auth; the backend verifies the JWT on every request |
 
 ## How it fits together
@@ -23,7 +23,7 @@ Browser (React)  ──HTTP + Bearer token──▶  FastAPI  ──SQLAlchemy�
 - The frontend signs users in with Supabase and sends the access token on every request.
 - The backend checks the token against Supabase's public keys (JWKS), so it never sees passwords.
 - Images go to Storage. The database stores only the path, and the API returns a signed URL that lasts one hour.
-- `POST /images/{id}/predict` runs YOLO and returns suggestions without saving them. The frontend saves them only after the user accepts them.
+- `POST /images/{id}/predict` runs YOLOE and returns suggestions without saving them. It looks for the example boxes the user drew, if any, and otherwise for the typed prompt or the class name. The frontend saves them only after the user accepts them.
 
 ## Prerequisites
 
@@ -77,7 +77,16 @@ uvicorn main:app --reload --port 8000
 
 Tables are created automatically on startup. After they are first created, enable **Row Level Security** on each table in the Supabase Table Editor. The backend connects as the database owner and is not affected, but RLS stops anyone from reading the tables directly with the publishable key.
 
-The first predict request downloads `yolo11n.pt` (about 5 MB) if it is not already present.
+The first predict request downloads `yoloe-11s-seg.pt` and its MobileCLIP text encoder if they are not already present.
+
+Each project belongs to the user who created it (`projects.owner_id`). If your `projects` table was created before that column existed, add it in the Supabase SQL Editor (or delete `labelai.db` when using SQLite):
+
+```sql
+alter table projects add column owner_id varchar(36);
+create index ix_projects_owner_id on projects (owner_id);
+-- optional: give existing projects to your account (Authentication → Users → your user's UID)
+update projects set owner_id = '<your-user-id>' where owner_id is null;
+```
 
 ### 3. Frontend
 
@@ -110,7 +119,7 @@ Restart `npm run dev` after changing any env file.
 2. Create a project, then add label classes (name and color).
 3. Create a dataset and upload images (PNG or JPEG).
 4. Open an image and draw boxes or polygons. Changes save automatically.
-5. Choose a class and ask the model for suggestions, optionally with a prompt such as `person`. YOLO suggestions appear as pending. Accept or reject each one.
+5. Choose a class and ask the model for suggestions, optionally with a prompt such as `nucleus`. With no prompt, the class name is used. To find more objects like one you've drawn, use the example-box option. Suggestions appear as pending. Accept or reject each one.
 6. On the dataset page, export as **COCO JSON**, **YOLO** (one `.txt` bundle with `### classes.txt` and `### labels/<image>.txt` sections), or **LabelAI JSON**.
 
 Only **accepted** annotations are exported. Pending AI suggestions are skipped.
@@ -144,7 +153,7 @@ backend/
   schemas.py       Pydantic request and response shapes (match docs/schema.md)
   auth.py          verifies Supabase JWTs
   storage.py       Supabase Storage: save, signed URL, read, delete
-  detector.py      all YOLO code; no other file imports ultralytics
+  detector.py      all YOLOE code; no other file imports ultralytics
   exporters.py     COCO and YOLO format conversion
   routers/         projects, classes, datasets, images, annotations, predict, export
 frontend/          React app (see frontend/README.md and docs/frontend-structure.md)
@@ -166,10 +175,11 @@ The backend has no automated tests yet. Test it with `/docs` and the frontend.
 
 ## Known limitations
 
-- **Every signed-in user sees every project.** Logins are checked, but projects are not yet owned by individual users.
 - Deleting a project or dataset removes its database rows but leaves its image files in Storage. Deleting a single image removes both.
-- Every YOLO suggestion gets the class chosen in the UI. The model's own class name is used only to filter by the optional prompt.
-- `yolo11n.pt` is a general-purpose model trained on COCO. It is not trained on medical images, so a custom-trained `.pt` should replace it in `detector.py`.
+- Every suggestion gets the class chosen in the UI. Each request looks for one thing.
+- YOLOE is a general-purpose model. It can look for any word, but it was not trained on medical images, so expect weak results on microscopy until a custom-trained `.pt` replaces it in `detector.py`.
+- The backend returns boxes only. The mock backend returns polygons. YOLOE-seg also produces masks, so polygons could be added later from `result.masks.xy`.
+- One prediction runs at a time, because a lock guards the shared model.
 - The YOLO export is a single text bundle, not a zip of files.
 - Mask annotations are accepted by the API but not exported. The UI has no mask tool.
 - Schema changes need the affected tables dropped and recreated, because there are no migrations (Alembic) yet.

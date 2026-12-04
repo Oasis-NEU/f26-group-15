@@ -3,8 +3,9 @@ from sqlalchemy import select, delete
 
 from sqlalchemy.orm import Session
 
+from auth import get_user_id
 from database import get_db
-from models import Annotation, Dataset, Image, LabelClass
+from models import Annotation, LabelClass
 from routers.images import get_image_or_404
 from routers.datasets import get_dataset_or_404
 from schemas import AnnotationOut, AnnotationsSave 
@@ -13,8 +14,8 @@ router = APIRouter(tags=["annotations"])
 
 
 @router.get("/images/{image_id}/annotations", response_model= list[AnnotationOut])
-def list_annotations(image_id: str, db: Session = Depends(get_db)):
-    get_image_or_404(db, image_id)
+def list_annotations(image_id: str, db: Session = Depends(get_db), user_id: str = Depends(get_user_id)):
+    get_image_or_404(db, image_id, user_id)
     query = select(Annotation).where(Annotation.image_id == image_id).order_by(Annotation.created_at)
     return db.scalars(query).all()
 
@@ -22,11 +23,11 @@ def list_annotations(image_id: str, db: Session = Depends(get_db)):
  
 
 @router.put("/images/{image_id}/annotations", response_model=list[AnnotationOut])
-def save_annotations(image_id: str, body: AnnotationsSave, db: Session = Depends(get_db)):
-    image = get_image_or_404(db, image_id)
+def save_annotations(image_id: str, body: AnnotationsSave, db: Session = Depends(get_db), user_id: str = Depends(get_user_id)):
+    image = get_image_or_404(db, image_id, user_id)
 
     # Every class_id must belong to this image's project
-    dataset = get_dataset_or_404(db, image.dataset_id)
+    dataset = get_dataset_or_404(db, image.dataset_id, user_id)
     class_query = select(LabelClass.id).where(LabelClass.project_id == dataset.project_id)
     valid_class_ids = set(db.scalars(class_query).all())
     for item in body.annotations:
