@@ -27,11 +27,7 @@ def predict(image_id: str, body: PredictionRequest, db: Session = Depends(get_db
     image_bytes = read_file(image.storage_path)
     # What to look for: the typed prompt, or else the class name ("nucleus")
     text = body.prompt.strip() if body.prompt and body.prompt.strip() else label_class.name
-    exemplars = []
-    for box in body.exemplars:
-        exemplars.append((box.x, box.y, box.x + box.width, box.y + box.height))   # x, y, w, h → x1, y1, x2, y2
-
-    detections = detect(image_bytes, text, exemplars)
+    detections = detect(image_bytes, text)
        
     
     now = utc_now()
