@@ -8,7 +8,7 @@ A prototype tool for labeling images. Upload images, draw boxes and polygons, as
 | Backend | Python, FastAPI, SQLAlchemy (`backend/`) |
 | Database | Supabase Postgres (SQLite or plain Postgres also work; change `DATABASE_URL`) |
 | Image files | Supabase Storage, private bucket, signed URLs |
-| Model | Ultralytics YOLOE (`yoloe-11s-seg.pt`), open-vocabulary: it detects any text prompt or example box |
+| Model | Ultralytics YOLOE (`yoloe-11s-seg.pt`), open-vocabulary: it detects whatever text you give it |
 | Auth | Supabase Auth; the backend verifies the JWT on every request |
 
 ## How it fits together
@@ -23,7 +23,7 @@ Browser (React)  ──HTTP + Bearer token──▶  FastAPI  ──SQLAlchemy�
 - The frontend signs users in with Supabase and sends the access token on every request.
 - The backend checks the token against Supabase's public keys (JWKS), so it never sees passwords.
 - Images go to Storage. The database stores only the path, and the API returns a signed URL that lasts one hour.
-- `POST /images/{id}/predict` runs YOLOE and returns suggestions without saving them. It looks for the example boxes the user drew, if any, and otherwise for the typed prompt or the class name. The frontend saves them only after the user accepts them.
+- `POST /images/{id}/predict` runs YOLOE and returns suggestions without saving them. It looks for the typed prompt, or the class name when there is no prompt. The frontend saves them only after the user accepts them.
 
 ## Prerequisites
 
@@ -119,7 +119,7 @@ Restart `npm run dev` after changing any env file.
 2. Create a project, then add label classes (name and color).
 3. Create a dataset and upload images (PNG or JPEG).
 4. Open an image and draw boxes or polygons. Changes save automatically.
-5. Choose a class and ask the model for suggestions, optionally with a prompt such as `nucleus`. With no prompt, the class name is used. To find more objects like one you've drawn, use the example-box option. Suggestions appear as pending. Accept or reject each one.
+5. Choose a class and ask the model for suggestions, optionally with a prompt such as `nucleus`. With no prompt, the class name is used. Suggestions appear as pending. Accept or reject each one.
 6. On the dataset page, export as **COCO JSON**, **YOLO** (one `.txt` bundle with `### classes.txt` and `### labels/<image>.txt` sections), or **LabelAI JSON**.
 
 Only **accepted** annotations are exported. Pending AI suggestions are skipped.
@@ -180,6 +180,7 @@ The backend has no automated tests yet. Test it with `/docs` and the frontend.
 - YOLOE is a general-purpose model. It can look for any word, but it was not trained on medical images, so expect weak results on microscopy until a custom-trained `.pt` replaces it in `detector.py`.
 - The backend returns boxes only. The mock backend returns polygons. YOLOE-seg also produces masks, so polygons could be added later from `result.masks.xy`.
 - One prediction runs at a time, because a lock guards the shared model.
+- "Find more like this" example boxes are accepted by the API but ignored; only the text prompt or class name is used.
 - The YOLO export is a single text bundle, not a zip of files.
 - Mask annotations are accepted by the API but not exported. The UI has no mask tool.
 - Schema changes need the affected tables dropped and recreated, because there are no migrations (Alembic) yet.
