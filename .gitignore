@@ -6,3 +6,4 @@ node_modules/
 *.db
 *.pt
 .claude
+backend/mobileclip*.ts
